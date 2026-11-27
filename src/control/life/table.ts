@@ -42,14 +42,14 @@ export interface SettingsKeys {
 }
 
 const MODULE_KEYS = [
-  "TASKS", "WORK", "HABITS", "DEEN", "FINANCE", "SHOP", "PROJECTS", "GOALS", "JOURNAL", "SCHEDULE",
+  "TASKS", "WORK", "HABITS", "DEEN", "FINANCE", "PROJECTS", "GOALS", "JOURNAL", "SCHEDULE",
   "WHATSAPP", "INSTAGRAM", "CHAT", "MEDIA", "TRANSCRIPTS", "CONTENT", "TRENDS", "ANALYTICS", "SERVER",
 ].map((m) => `MODULE_${m}`);
 
 export const SETTINGS_KEYS: SettingsKeys = Object.freeze({
   safe: Object.freeze(["PROFILE_NAME", "PROFILE_COUNTRY", "PROFILE_CITY", "TIMEZONE", "PROFILE_LANGUAGE", "CURRENCY",
     "PROFILE_WORK", "PROFILE_GOALS", "FEATURE_PRAYER", "PRAYER_CITY", "PRAYER_COUNTRY", "PRAYER_METHOD", "JEV_ENABLED", "AREAS_ENABLED", "JOBHUNT_MIN_SCORE", ...MODULE_KEYS]),
-  confirm: Object.freeze(["TRANSCRIBE_ENABLED", "WA_AUTO_REPLIES", "SHOP_AI_REPLIES", "SHOP_PRICE_MULTIPLIER", "FEATURE_WHATSAPP", "FEATURE_SHOP"]),
+  confirm: Object.freeze(["TRANSCRIBE_ENABLED", "WA_AUTO_REPLIES", "FEATURE_WHATSAPP"]),
   excluded: Object.freeze(["JOBHUNT_DRY_RUN", "JOBHUNT_DAILY_CAP", "JOBHUNT_AUTOSEND_SCORE"]),
 });
 
@@ -92,7 +92,6 @@ const SPECS: Spec[] = [
   ["L12", "GET", "/adhkar/history", "none", "R"],
   ["L13", "GET", "/quran/history", "none", "R"],
   ["L14", "GET", "/journal", "none", "R"],
-  ["L15", "GET", "/shop", "none", "R"],
   ["L16", "GET", "/products", "none", "R"],
   ["L17", "GET", "/products/stats", "none", "R"],
   ["L18", "GET", "/products/batches", "none", "R"],

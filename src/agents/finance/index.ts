@@ -1,7 +1,7 @@
 import type { Agent, AgentContext, AgentResult, AgentDomain } from "../types";
 import type { AgentEvent } from "../event-bus";
 import { localToday, localNow } from "../../utils";
-import { currency, shopOn } from "../../profile";
+import { currency } from "../../profile";
 
 // ─── Helpers ───────────────────────────────────────────────
 
@@ -22,7 +22,7 @@ async function handleIncome(args: string, ctx: AgentContext): Promise<AgentResul
   const parts = args.trim().split(/\s+/);
   const amount = parseFloat(parts[0]);
   if (!amount || isNaN(amount)) {
-    return { success: false, output: `Usage: /income [amount] [source]\nSources: direct (salary, cash, transfers), upwork, mostaql, saas, other${shopOn() ? ", shop" : ""}\n\nExample: /income 1500 direct` };
+    return { success: false, output: `Usage: /income [amount] [source]\nSources: direct (salary, cash, transfers), upwork, mostaql, saas, other\n\nExample: /income 1500 direct` };
   }
   const source = parts[1] || "direct";
   ctx.db.logIncome(amount, source);
@@ -44,7 +44,6 @@ async function handleShopSale(args: string, ctx: AgentContext): Promise<AgentRes
 async function handleMoney(ctx: AgentContext): Promise<AgentResult> {
   const { start, end } = getMonthRange();
   const incomeSummary = ctx.db.getIncomeSummary(start, end);
-  const shopSummary = ctx.db.getShopSalesSummary(start, end);
 
   let devTotal = 0;
   const devLines: string[] = [];
@@ -55,8 +54,7 @@ async function handleMoney(ctx: AgentContext): Promise<AgentResult> {
     }
   }
 
-  const shopTotal = shopSummary.total || 0;
-  const grandTotal = devTotal + (shopOn() ? shopTotal : 0);
+  const grandTotal = devTotal;
 
   const month = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
@@ -64,10 +62,6 @@ async function handleMoney(ctx: AgentContext): Promise<AgentResult> {
   const cur = currency();
   msg += `💼 *Work Income:* ${devTotal} ${cur}\n`;
   if (devLines.length > 0) msg += devLines.join("\n") + "\n";
-  if (shopOn()) {
-    msg += `\n🏪 *Shop Revenue:* ${shopTotal} ${cur}`;
-    if (shopSummary.days_tracked > 0) msg += ` (${shopSummary.days_tracked} days, ${shopSummary.total_items || "?"} items)`;
-  }
   msg += `\n\n📊 *Total:* ${grandTotal} ${cur}`;
 
   return { success: true, output: msg };
@@ -156,18 +150,14 @@ function buildFinanceContext(db: typeof import("../../db")): string {
   const { start, end } = getMonthRange();
   const today = getTodayStr();
   const incomeSummary = db.getIncomeSummary(start, end);
-  const shopSummary = db.getShopSalesSummary(start, end);
 
   let devTotal = 0;
   for (const row of incomeSummary) {
     if (row.source !== "shop") devTotal += row.total;
   }
-  const shopTotal = shopSummary.total || 0;
 
   const cur = currency();
-  const financialLine = shopOn()
-    ? `Work: ${devTotal} ${cur} | Shop: ${shopTotal} ${cur} | Total: ${devTotal + shopTotal} ${cur}`
-    : `Work income: ${devTotal} ${cur}`;
+  const financialLine = `Work income: ${devTotal} ${cur}`;
 
   // Expenses context
   let expenseCtx = "No expense data.";
@@ -193,14 +183,10 @@ ${expenseCtx}`;
 // ─── System Prompt Section ─────────────────────────────────
 
 function getFinancePromptSection(): string {
-  const shop = shopOn();
   return `## Finance Actions
 All amounts are in ${currency()} unless the user names another currency.
-- {"type": "log_income", "amount": number, "source": "direct|upwork|mostaql|saas|${shop ? "shop|" : ""}other" (salary and transfers are "direct"), "project_id": number, "description": "..."}
-${shop ? `- {"type": "log_shop_sale", "revenue": number, "items_sold": number, "notes": "..."}
-- {"type": "add_shop", "name": "...", "owner_name": "...", "category": "...", "interest_level": "cold|warm|hot"}
-- {"type": "update_shop", "id": number, "fields": {"interest_level": "...", "notes": "..."}}
-` : ""}- {"type": "log_expense", "amount": number, "category": "rent|food|internet|transport|${shop ? "shop_supplies|" : ""}tools|health|family|other", "description": "...", "currency": "${currency()}"}
+- {"type": "log_income", "amount": number, "source": "direct|upwork|mostaql|saas|other" (salary and transfers are "direct"), "project_id": number, "description": "..."}
+- {"type": "log_expense", "amount": number, "category": "rent|food|internet|transport|tools|health|family|other", "description": "...", "currency": "${currency()}"}
 - {"type": "show_expenses", "period": "month|week|year"}`;
 }
 

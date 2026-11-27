@@ -54,7 +54,7 @@ test("no message payload at all -> null", () => {
 });
 
 after(() => {
-  // ../whatsapp pulls in heavy side-effecting modules (Baileys, shop-group,
+  // ../whatsapp pulls in heavy side-effecting modules (Baileys,
   // mission-wiring...) that hold the event loop open — same workaround as
   // products-routes.test.ts.
   setImmediate(() => process.exit(0));

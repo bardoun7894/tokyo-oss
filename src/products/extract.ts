@@ -28,8 +28,8 @@ function stripWrapper(content: string): string {
  * Does a `**bold**` markdown candidate actually read like a supplier brand
  * name, as opposed to a garment/fabric description, a size/code/price line,
  * or a label such as "Text:"? Evidence from the real 2026 catalog:
- *   accept  — "Aya Mode", "SIAVN STYLES", "Fati Fleur", "Israa Mode",
- *             "أزياء ياقوت", "أزياء شمس", "أزياء أسماء"
+ *   accept  — "Nova Mode", "KORAL STYLES", "Zeno Fleur", "Vela Mode",
+ *             "أزياء مرجان", "أزياء نجمة", "أزياء قمر"
  *   reject  — "cream/off-white jacquard fabric garment" (lowercase, descriptive)
  *             "traditional Arabic/Algerian dresses (قمصان/ستاني)" (garment keyword)
  *             "Text:", "Size: 2XL", "Code: 071", "3XL, 4XL" (labels/sizes/codes)

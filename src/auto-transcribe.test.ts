@@ -6,7 +6,6 @@ test('dev work is transcribed by default: clients and project contacts', () => {
   assert.equal(shouldAutoTranscribe({ category: 'client' }), true);
   assert.equal(shouldAutoTranscribe({ category: 'Client' }), true, 'category match ignores case');
   assert.equal(shouldAutoTranscribe({ category: 'other', matchesProject: true }), true);
-  assert.equal(shouldAutoTranscribe({ category: null, isShopGroup: true }), true, 'shop sales are read from its voice notes');
 });
 
 test('everyone else is not: shop contacts, family, personal, unknown', () => {
@@ -28,8 +27,6 @@ test('family, personal or shop category beats a project-name match', () => {
   assert.equal(shouldAutoTranscribe({ category: 'family', matchesProject: true }), false);
   assert.equal(shouldAutoTranscribe({ category: 'personal', matchesProject: true }), false);
   assert.equal(shouldAutoTranscribe({ category: 'shop', matchesProject: true }), false);
-  assert.equal(shouldAutoTranscribe({ category: 'family', isShopGroup: true }), true,
-    'the shop group is the one exception, for the sales log');
 });
 
 test('isWorkContact ignores the setting', () => {

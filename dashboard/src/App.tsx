@@ -17,7 +17,6 @@ import WorkPage from "./pages/WorkPage";
 import HabitsPage from "./pages/HabitsPage";
 import DeenPage from "./pages/DeenPage";
 import FinancePage from "./pages/FinancePage";
-import ShopPage from "./pages/ShopPage";
 import ProductsPage from "./pages/ProductsPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import GoalsPage from "./pages/GoalsPage";
@@ -198,7 +197,6 @@ export default function App() {
               <Route path="/habits" element={<HabitsPage />} />
               <Route path="/deen" element={<DeenPage />} />
               <Route path="/finance" element={<FinancePage />} />
-              <Route path="/shop" element={<ShopPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/goals" element={<GoalsPage />} />

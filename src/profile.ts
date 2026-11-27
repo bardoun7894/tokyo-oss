@@ -44,12 +44,6 @@ export function whatsappOn(): boolean {
   return settingOn("FEATURE_WHATSAPP");
 }
 
-/** The shop switch is on AND a shop group is configured. A user without a shop never sees shop lines. */
-export function shopOn(): boolean {
-  const jids = (process.env.MYSHOP_GROUP_JIDS || process.env.MYSHOP_GROUP_JID || "").split(",").map((s) => s.trim()).filter(Boolean);
-  return settingOn("FEATURE_SHOP") && jids.length > 0;
-}
-
 function extraProfile(): string {
   const file = process.env.OWNER_PROFILE_FILE;
   if (!file) return "";
@@ -77,7 +71,6 @@ export function ownerProfile(): string {
   if (prayerOn()) {
     lines.push(`- Practising Muslim: schedule around the five daily prayers (Work Windows in context), keep Friday light, encourage Quran reading and adhkar.`);
   }
-  if (shopOn()) lines.push(`- Runs a shop whose sales are logged from a WhatsApp group.`);
   const extra = extraProfile();
   return extra ? `${lines.join("\n")}\n\n${extra}` : lines.join("\n");
 }

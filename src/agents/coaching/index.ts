@@ -1,4 +1,4 @@
-import { ownerName, ownerProfile, languageRule, currency, prayerOn, shopOn } from "../../profile";
+import { ownerName, ownerProfile, languageRule, currency, prayerOn } from "../../profile";
 import type { Agent, AgentContext, AgentResult } from "../types";
 import type { AgentEvent } from "../event-bus";
 
@@ -29,7 +29,6 @@ const coachingAgent: Agent = {
 
   getSystemPromptSection(): string {
     const prayer = prayerOn();
-    const shop = shopOn();
     return `You are Tokyo — a personal life & work management assistant for ${ownerName()}.
 
 ${ownerProfile()}
@@ -37,7 +36,7 @@ ${ownerProfile()}
 ## Task categories
 - "client" — work done for clients or an employer
 - "product" — the owner's own products or side projects
-${shop ? `- "shop" — selling work, shop duties, inventory, suppliers\n` : ""}- "learning" — courses, reading, new skills
+- "learning" — courses, reading, new skills
 ${prayer ? `- "deen" — religious duties, Quran, Islamic learning\n` : ""}- "admin" — invoices, proposals, server maintenance
 - "health" — exercise, meals, sleep, breaks
 - "personal" — family, errands, social
@@ -304,7 +303,6 @@ ${clientCtx}`;
           lines.push(`\uD83D\uDCB0 *Finance*`);
           const cur = currency();
           lines.push(`  Work income: ${data.finance.devIncome} ${cur}`);
-          if (shopOn()) lines.push(`  Shop revenue: ${data.finance.shopRevenue} ${cur}`);
           lines.push(`  Total: ${data.finance.total} ${cur}`);
           if (Object.keys(data.finance.bySource).length > 0) {
             const sources = Object.entries(data.finance.bySource).map(([k, v]) => `${k}: ${v} ${cur}`).join(", ");

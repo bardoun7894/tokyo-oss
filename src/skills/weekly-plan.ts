@@ -1,5 +1,5 @@
 import type { Skill } from "./types";
-import { ownerProfile, prayerOn, shopOn, languageRule } from "../profile";
+import { ownerProfile, prayerOn, languageRule } from "../profile";
 
 const skill: Skill = {
   name: "weekly-plan",
@@ -39,7 +39,7 @@ ${args.focus ? `\nFocus area: ${args.focus}` : ""}
 ${ownerProfile()}
 
 Rules:
-${prayerOn() ? "- Schedule around 5 daily prayers — NEVER during prayer times\n- Friday = minimal work, focus on Jumu'ah\n- Include Quran reading daily\n" : ""}- Balance the owner's work, ${shopOn() ? "the shop, " : ""}learning and rest
+${prayerOn() ? "- Schedule around 5 daily prayers — NEVER during prayer times\n- Friday = minimal work, focus on Jumu'ah\n- Include Quran reading daily\n" : ""}- Balance the owner's work, learning and rest
 - ${languageRule()}
 - Be specific: which tasks on which days
 - Format for Telegram Markdown`;

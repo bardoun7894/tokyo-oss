@@ -17,8 +17,8 @@ test("an unknown country suggests nothing", () => {
 });
 
 test("yes/no answers in English and Arabic become 1/0", () => {
-  assert.deepEqual(parseAnswer(step("FEATURE_SHOP"), "no"), { value: "0" });
-  assert.deepEqual(parseAnswer(step("FEATURE_SHOP"), "لا"), { value: "0" });
+  assert.deepEqual(parseAnswer(step("FEATURE_PRAYER"), "no"), { value: "0" });
+  assert.deepEqual(parseAnswer(step("FEATURE_PRAYER"), "لا"), { value: "0" });
   assert.deepEqual(parseAnswer(step("FEATURE_PRAYER"), "ايوه"), { value: "1" });
   assert.ok(parseAnswer(step("FEATURE_PRAYER"), "maybe").error);
 });

@@ -19,7 +19,7 @@ before(async () => {
 });
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 beforeEach(() => {
-  for (const k of ['SHOP_AI_REPLIES', 'WA_AUTO_REPLIES', 'JOBHUNT_DRY_RUN', 'PRAYER_CITY', 'JOBHUNT_DAILY_CAP']) { delete process.env[k]; s.saveSetting(k, null); }
+  for (const k of ['TRANSCRIBE_ENABLED', 'WA_AUTO_REPLIES', 'JOBHUNT_DRY_RUN', 'PRAYER_CITY', 'JOBHUNT_DAILY_CAP']) { delete process.env[k]; s.saveSetting(k, null); }
 });
 
 test('dashboard value beats .env, which beats the default', () => {
@@ -33,10 +33,10 @@ test('dashboard value beats .env, which beats the default', () => {
 });
 
 test('bools keep the string format the code already reads', () => {
-  assert.equal(s.settingOn('SHOP_AI_REPLIES'), false);
-  s.saveSetting('SHOP_AI_REPLIES', '1');
-  assert.equal(s.settingOn('SHOP_AI_REPLIES'), true);
-  assert.equal(s.setting('SHOP_AI_REPLIES'), '1');
+  assert.equal(s.settingOn('TRANSCRIBE_ENABLED'), false);
+  s.saveSetting('TRANSCRIBE_ENABLED', '1');
+  assert.equal(s.settingOn('TRANSCRIBE_ENABLED'), true);
+  assert.equal(s.setting('TRANSCRIBE_ENABLED'), '1');
 });
 
 test('WA_AUTO_REPLIES is on by default and off only at "0"', () => {
@@ -58,7 +58,7 @@ test('JOBHUNT_DRY_RUN is on unless exactly "false", like the job hunt code', () 
 test('validation rejects unknown keys and bad values', () => {
   assert.equal(s.validateSetting('NOPE', '1'), 'unknown setting');
   assert.equal(s.validateSetting('OPENROUTER_API_KEY', 'x'), 'unknown setting', 'secrets are not settings');
-  assert.match(s.validateSetting('SHOP_AI_REPLIES', 'yes')!, /must be 1 or 0/);
+  assert.match(s.validateSetting('TRANSCRIBE_ENABLED', 'yes')!, /must be 1 or 0/);
   assert.match(s.validateSetting('JOBHUNT_DAILY_CAP', 'abc')!, /number/);
   assert.match(s.validateSetting('JOBHUNT_DAILY_CAP', '500')!, /at most/);
   assert.match(s.validateSetting('PRAYER_METHOD', '99')!, /options/);

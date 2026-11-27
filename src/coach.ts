@@ -2,7 +2,7 @@ import cron from "node-cron";
 import * as db from "./db";
 import { tz } from "./utils";
 import { getNextPrayer, getWorkWindows } from "./prayer";
-import { prayerOn, shopOn } from "./profile";
+import { prayerOn } from "./profile";
 import { generateCoaching } from "./ai";
 import type { Bot } from "grammy";
 import type { CoachingScenario } from "./types";
@@ -290,22 +290,6 @@ async function getAllEligibleScenarios(): Promise<ScoredScenario[]> {
     }
   }
 
-  // Priority 10: Balance check
-  if (shopOn() && hour >= 14 && hour <= 20) {
-    const threeDaysAgo = new Date();
-    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
-    const recentStats = db.getWorkStatsForRange(threeDaysAgo.toISOString().split("T")[0], today);
-    const devHours = Math.round((recentStats.byType["dev"] || 0) / 60);
-    const shopHours = Math.round((recentStats.byType["shop"] || 0) / 60);
-
-    if ((devHours > 0 && shopHours === 0) || (shopHours > 0 && devHours === 0)) {
-      scenarios.push({
-        type: "balance_check",
-        priority: 10,
-        prompt: `Last 3 days: dev=${devHours}h, shop=${shopHours}h. There's an imbalance — the owner needs time for both main work and the shop. Brief advice on adjusting. 2-3 sentences.`,
-      });
-    }
-  }
 
   // Sort by priority (lowest number = highest priority)
   scenarios.sort((a, b) => a.priority - b.priority);

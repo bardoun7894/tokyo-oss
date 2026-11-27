@@ -37,7 +37,7 @@ test("every allowlisted GET answers through the gateway with its sample's key se
   const t = await controlApp({ life: { dashboard, ops: new OpsStore(db) } }, db);
   t.store.setCaps(t.store.listDevices()[0]!.id, ["life:read"]);
   const gets = LIFE_ROWS.filter((r) => r.method === "GET" && r.id !== "L8");
-  assert.equal(gets.length, 40);
+  assert.equal(gets.length, 39);
   for (const row of gets) {
     const s = sample(row.id);
     const url = s.path.replace(/:[A-Za-z]+/g, "x1") + (s.query ? "?" + s.query : "");

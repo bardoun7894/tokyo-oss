@@ -426,10 +426,6 @@
             "actions": []
           },
           {
-            "id": "shop",
-            "actions": []
-          },
-          {
             "id": "products",
             "actions": [
               "L69",

@@ -84,8 +84,6 @@ export const SETUP_STEPS: SetupStep[] = [
   { key: "PROFILE_GOALS", kind: "text", question: "Your main goals right now? One or two lines.",
     hint: "e.g. Pass my exams in June, save 20% of my salary, get 3 new clients" },
   { key: "FEATURE_PRAYER", kind: "bool", question: "Do you want prayer times, adhkar and Quran tracking, with your day planned around prayers?" },
-  { key: "FEATURE_SHOP", kind: "bool", question: "Do you run a shop and want sales tracked from a WhatsApp group?",
-    hint: "Also needs MYSHOP_GROUP_JIDS in .env. Most people answer No." },
   { key: "FEATURE_WHATSAPP", kind: "bool", question: "Connect your WhatsApp so Tokyo can read and help answer messages?",
     hint: "You pair it once by scanning a QR code from the dashboard." },
 ];

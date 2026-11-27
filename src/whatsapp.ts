@@ -14,7 +14,6 @@ import * as db from "./db";
 import { mediaDir } from "./media-dir";
 import { processIncomingMessage } from "./whatsapp-ai";
 import { handleTranscribedAudio } from "./notify";
-import * as shopGroup from "./shop-group";
 import { shouldAutoTranscribe } from "./auto-transcribe";
 import { matchProject } from "./project-registry";
 import { isTemporalEnabled, getTemporalClient, TEMPORAL_TASK_QUEUE } from "./temporal/client";
@@ -490,17 +489,9 @@ function processMessage(msg: WAMessage, type: string): boolean {
       quoted_msg_id: extractQuotedMsgId(msg),
     });
     // Already stored — a history replay of a message we saw live. Re-running the
-    // side effects below would re-post shop sales and re-trigger auto-replies.
+    // side effects below would re-trigger auto-replies.
     if ((result as any).changes === 0) return false;
     const dbId = (result as any).lastInsertRowid as number;
-
-    // Shop group: handle text messages (async, non-blocking, swallowed)
-    if (!isHistory && messageType !== "audio") {
-      shopGroup.handleShopGroupMessage(
-        { jid, sender, senderName, content, timestamp, fromMe, transcription: undefined, messageId: msg.key?.id ?? null },
-        sock,
-      ).catch(err => console.error("shop-group text error:", err));
-    }
 
     // Download media (images, audio, video, documents) — async, non-blocking.
     // On backfill only the recent window is fetched: a re-pair can replay thousands
@@ -602,19 +593,10 @@ async function downloadAndProcessMedia(msg: WAMessage, dbId: number, messageType
           // Delete audio file — we have the text now
           try { fs.unlinkSync(filepath); } catch {}
           console.log(`📱 WA transcribed audio from ${senderName}: "${transcription.slice(0, 60)}" wpm=${wpm?.toFixed(0) ?? "?"}`);
-          // Shop group: ingest sale amount from transcription; skip saving to transcript file
-          if (shopGroup.isShopGroup(jid)) {
-            const audioSender = (msg.key.participant || jid);
-            shopGroup.handleShopGroupMessage(
-              { jid, sender: audioSender, senderName, content: "[Audio]", timestamp: Math.floor(Date.now() / 1000), fromMe: false, transcription },
-              sock,
-            ).catch(err => console.error("shop-group audio error:", err));
-          } else {
-            // Save transcript to per-project markdown + send owner TG DM (fire-and-forget)
-            handleTranscribedAudio(jid, senderName, transcription).catch(err =>
-              console.error("WA transcript side effects failed:", err)
-            );
-          }
+          // Save transcript to per-project markdown + send owner TG DM (fire-and-forget)
+          handleTranscribedAudio(jid, senderName, transcription).catch(err =>
+            console.error("WA transcript side effects failed:", err)
+          );
           return;
         }
       } catch (err) {
@@ -652,7 +634,6 @@ function autoTranscribeFor(jid: string, senderName: string): boolean {
     setting: contact?.auto_transcribe,
     category: contact?.category,
     matchesProject: !!matchProject(contact?.display_name || senderName),
-    isShopGroup: shopGroup.isShopGroup(jid),
   });
   if (!yes) console.log(`📱 WA voice note from ${senderName} kept for manual transcription (not a work contact)`);
   return yes;

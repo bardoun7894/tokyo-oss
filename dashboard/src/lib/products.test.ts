@@ -17,23 +17,23 @@ assert.equal(applyMarkup(100, 0), 100, "0% markup is a no-op");
 
 // buildForwardCaption ----------------------------------------------------
 assert.equal(
-  buildForwardCaption("Aya mode — velvet kaftan, taupe", 58, 10, "dispo hhad l'semana", true),
-  "Aya mode — velvet kaftan, taupe\n64 DH\ndispo hhad l'semana",
+  buildForwardCaption("Nova mode — velvet kaftan, taupe", 58, 10, "dispo hhad l'semana", true),
+  "Nova mode — velvet kaftan, taupe\n64 DH\ndispo hhad l'semana",
   "caption includes marked-up price line and note",
 );
 assert.equal(
-  buildForwardCaption("Aya mode — velvet kaftan, taupe", null, undefined, undefined, true),
-  "Aya mode — velvet kaftan, taupe",
+  buildForwardCaption("Nova mode — velvet kaftan, taupe", null, undefined, undefined, true),
+  "Nova mode — velvet kaftan, taupe",
   "unpriced item sends title only, even with withPrice true",
 );
 assert.equal(
-  buildForwardCaption("Aya mode — velvet kaftan, taupe", 58, undefined, undefined, false),
-  "Aya mode — velvet kaftan, taupe",
+  buildForwardCaption("Nova mode — velvet kaftan, taupe", 58, undefined, undefined, false),
+  "Nova mode — velvet kaftan, taupe",
   "withPrice false omits the price line",
 );
 assert.equal(
-  buildForwardCaption("Ghita Style — dress", 58, undefined, "dispo", true),
-  "Ghita Style — dress\n58 DH\ndispo",
+  buildForwardCaption("Lumo Style — dress", 58, undefined, "dispo", true),
+  "Lumo Style — dress\n58 DH\ndispo",
   "note appended with no markup",
 );
 

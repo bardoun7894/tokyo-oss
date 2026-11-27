@@ -7,7 +7,7 @@ import { LIFE_ROWS, type LifeRow } from "./table";
 /** The sections of the Life shell, in screen order: Today, Plan, Work and money, Business, Comms, System. */
 export const SECTION_IDS = [
   "today", "tasks", "habits", "goals", "schedule", "journal", "deen",
-  "work", "money", "finance", "trends", "shop",
+  "work", "money", "finance", "trends",
   "products", "content", "instagram", "repos",
   "whatsapp", "chat", "analytics", "transcripts", "media",
   "server", "settings",
@@ -26,7 +26,6 @@ const RANGES: [from: number, to: number, sections: SectionId[]][] = [
   [11, 11, ["finance", "trends"]],
   [12, 13, ["deen"]],
   [14, 14, ["journal"]],
-  [15, 15, ["shop"]],
   [16, 20, ["products"]],
   [21, 21, ["repos"]],
   [22, 25, ["content"]],

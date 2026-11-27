@@ -14,7 +14,7 @@ const dir = mkdtempSync(join(tmpdir(), "tokyo-products-"));
 process.env.TOKYO_DB_PATH = join(dir, "life.db");
 const media = useTempMediaDir();
 
-const SUPPLIER_JID = "182012157624438@lid";
+const SUPPLIER_JID = "15550100001@lid";
 const T = 1789923000;
 
 let db: typeof import("../db");
@@ -87,8 +87,8 @@ beforeEach(() => {
     INSERT INTO whatsapp_messages (jid, content, message_type, from_me, timestamp, media_path, transcription, wa_msg_id, quoted_msg_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  insertMsg.run(SUPPLIER_JID, '[Image] [Transcription: "Aya mode" velvet kaftan taupe]', "image", 0, T, "whatsapp-media/wa_test_prod_1.jpg", null, "wa_test_1", null);
-  insertMsg.run(SUPPLIER_JID, '[Image] [Transcription: "Aya mode" black dress]', "image", 0, T + 5, "whatsapp-media/wa_test_prod_2.jpg", null, "wa_test_2", null);
+  insertMsg.run(SUPPLIER_JID, '[Image] [Transcription: "Nova mode" velvet kaftan taupe]', "image", 0, T, "whatsapp-media/wa_test_prod_1.jpg", null, "wa_test_1", null);
+  insertMsg.run(SUPPLIER_JID, '[Image] [Transcription: "Nova mode" black dress]', "image", 0, T + 5, "whatsapp-media/wa_test_prod_2.jpg", null, "wa_test_2", null);
   insertMsg.run(SUPPLIER_JID, "[Image]", "image", 0, T + 10, "whatsapp-media/wa_test_prod_3.jpg", "grey jalabiya from transcription column", "wa_test_3", null);
   insertMsg.run(SUPPLIER_JID, "price", "text", 1, T + 100, null, null, null, null);
   insertMsg.run(SUPPLIER_JID, "58", "text", 0, T + 200, null, null, null, "wa_test_1");
@@ -100,7 +100,7 @@ beforeEach(() => {
 after(() => {
   rmSync(dir, { recursive: true, force: true });
   media.cleanup();
-  // ../whatsapp pulls in real side-effecting modules (Baileys, shop-group,
+  // ../whatsapp pulls in real side-effecting modules (Baileys,
   // mission-wiring...) that hold the event loop open even though nothing in
   // this file starts a real connection. Force the process down once every
   // assertion above has already run — the standard workaround for testing a
@@ -137,8 +137,8 @@ test("POST /api/products/sync extracts titles, pairs prices, and reports honest 
 
     const list = (await s.call("GET", "/api/products?sort=date_asc")).json;
     assert.equal(list.total, 3);
-    assert.equal(list.items[0].title, "Aya mode — kaftan taupe");
-    assert.equal(list.items[0].brand, "Aya mode");
+    assert.equal(list.items[0].title, "Nova mode — kaftan taupe");
+    assert.equal(list.items[0].brand, "Nova mode");
     assert.equal(list.items[0].price, 58);
     assert.equal(list.items[0].priceSource, "quote");
     assert.equal(list.items[0].confidence, "high");
@@ -307,7 +307,7 @@ test("forwarding with a price sends the badged photo, not the bare original", as
         `INSERT INTO products (message_id, jid, media_file, title, brand, price, price_source, confidence, timestamp)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(90210, SUPPLIER_JID, realPhoto, "Nightgown gray", "Ghita Style", 67, "manual", "high", T + 900);
+      .run(90210, SUPPLIER_JID, realPhoto, "Nightgown gray", "Lumo Style", 67, "manual", "high", T + 900);
     const id = (raw.prepare("SELECT id FROM products WHERE message_id = 90210").get() as any).id;
     raw.close();
 
@@ -349,7 +349,7 @@ test("a markup burns the marked-up price, so the photo and the caption cannot di
         `INSERT INTO products (message_id, jid, media_file, title, brand, price, price_source, confidence, timestamp)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(90211, SUPPLIER_JID, realPhoto, "Nightgown gray", "Ghita Style", 100, "manual", "high", T + 901);
+      .run(90211, SUPPLIER_JID, realPhoto, "Nightgown gray", "Lumo Style", 100, "manual", "high", T + 901);
     const id = (raw.prepare("SELECT id FROM products WHERE message_id = 90211").get() as any).id;
     raw.close();
 

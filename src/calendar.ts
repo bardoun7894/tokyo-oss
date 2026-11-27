@@ -2,7 +2,7 @@ import * as db from "./db";
 import { generateBriefing } from "./ai";
 import Anthropic from "@anthropic-ai/sdk";
 import { localToday, localNow } from "./utils";
-import { currency, shopOn, prayerOn, languageRule } from "./profile";
+import { currency, prayerOn, languageRule } from "./profile";
 
 const anthropic = new Anthropic({
   apiKey: process.env.CLIPROXY_API_KEY || process.env.ANTHROPIC_API_KEY,
@@ -171,9 +171,6 @@ function formatDailyCalendar(data: ReturnType<typeof db.getDailyActivity>): stri
     for (const inc of data.income as any[]) {
       lines.push(`  +${inc.amount} ${inc.currency || currency()} (${inc.source}${inc.description ? ": " + inc.description : ""})`);
     }
-    for (const sale of data.shopSales as any[]) {
-      if (shopOn()) lines.push(`  🏪 Shop: ${sale.total_revenue} ${currency()}${sale.items_sold ? ` (${sale.items_sold} items)` : ""}`);
-    }
     lines.push("");
   }
 
@@ -246,7 +243,6 @@ function formatProgress(data: ReturnType<typeof db.getProgressData>, label: stri
   // Finance
   lines.push(`💰 *Finance*`);
   lines.push(`  Work income: ${data.finance.devIncome} ${currency()}`);
-  if (shopOn()) lines.push(`  Shop revenue: ${data.finance.shopRevenue} ${currency()}`);
   lines.push(`  Total: ${data.finance.total} ${currency()}`);
   if (Object.keys(data.finance.bySource).length > 0) {
     const sources = Object.entries(data.finance.bySource)
@@ -291,7 +287,7 @@ async function generateProgressInsight(data: ReturnType<typeof db.getProgressDat
 Tasks: ${data.tasks.completed} completed, ${data.tasks.created} created
 Work: ${data.work.totalHours}h (${Object.entries(data.work.byType).map(([k, v]) => `${k}: ${v}h`).join(", ")})
 Habits: ${data.habits.rate}% completion
-${prayerOn() ? `Quran: ${data.deen.quranPages} pages, ${data.deen.quranDays} days\nAdhkar: morning ${data.deen.adhkarMorning}d, evening ${data.deen.adhkarEvening}d\n` : ""}Income: work ${data.finance.devIncome} ${currency()}${shopOn() ? `, shop ${data.finance.shopRevenue} ${currency()}` : ""}
+${prayerOn() ? `Quran: ${data.deen.quranPages} pages, ${data.deen.quranDays} days\nAdhkar: morning ${data.deen.adhkarMorning}d, evening ${data.deen.adhkarEvening}d\n` : ""}Income: work ${data.finance.devIncome} ${currency()}
 Journal: ${data.journal.entries} entries`;
 
   try {

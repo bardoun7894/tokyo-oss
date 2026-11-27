@@ -5,10 +5,7 @@
 // waits in Transcripts > Pending.
 //
 // The shop is deliberately NOT work here (owner's call, 2026-09-20): shop talk is
-// personal business, not development. Its one exception is the shop GROUP, whose
-// voice notes carry the sales the dashboard logs (shop-group.ts reads
-// msg.transcription || msg.content) — turning that off would silently lose every
-// sale reported by voice.
+// personal business, not development.
 
 export const TRANSCRIBE_SETTINGS = ["default", "on", "off"] as const;
 export type TranscribeSetting = (typeof TRANSCRIBE_SETTINGS)[number];
@@ -22,8 +19,7 @@ export function isTranscribeSetting(v: unknown): v is TranscribeSetting {
   return typeof v === "string" && (TRANSCRIBE_SETTINGS as readonly string[]).includes(v);
 }
 
-export function isWorkContact(c: { category?: string | null; matchesProject?: boolean; isShopGroup?: boolean }): boolean {
-  if (c.isShopGroup) return true;
+export function isWorkContact(c: { category?: string | null; matchesProject?: boolean }): boolean {
   const category = (c.category ?? "").toLowerCase();
   if (WORK_CATEGORIES.has(category)) return true;
   // An explicit family/personal/shop category beats a project-name match: saved
@@ -36,7 +32,6 @@ export function shouldAutoTranscribe(c: {
   setting?: string | null;
   category?: string | null;
   matchesProject?: boolean;
-  isShopGroup?: boolean;
 }): boolean {
   if (c.setting === "on") return true;
   if (c.setting === "off") return false;

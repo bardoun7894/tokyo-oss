@@ -15,8 +15,7 @@ Built by [Mohamed Bardouni](https://www.mbardouni.dev) ([GitHub](https://github.
 - **Voice notes**: speech-to-text through a self-hosted Whisper endpoint, OpenRouter or Gemini.
 - **Agents**: coaching, productivity, finance, research, DevOps and, optionally, deen (prayer times, Quran and adhkar tracking), each with its own prompt section and actions.
 - **Missions and deploy offers**: run Claude Code on a registered project, then approve or decline a deploy from a Telegram card.
-- **Control layer and dashboard** (Express + React/Vite): ops overview, incidents, services, agents, projects, finance, shop sales, WhatsApp, transcripts and settings.
-- **Shop sales group** (optional): a seller posts sale amounts in a WhatsApp group, and Tokyo logs them and answers totals.
+- **Control layer and dashboard** (Express + React/Vite): ops overview, incidents, services, agents, projects, finance, WhatsApp, transcripts and settings.
 - **Social**: an AI-news-to-LinkedIn post pipeline and adapters for YouTube, TikTok and Facebook.
 
 ## Requirements
@@ -39,7 +38,7 @@ npm start         # then send /start to your bot
 
 - **Your keys**: Telegram bot token, your Telegram user ID, Anthropic key, optional OpenRouter key. They are written to `.env` on your machine only. The repo ships with no keys, and Tokyo never asks for keys in chat.
 - **Your profile**: name, country, city, timezone, reply language or dialect (for example Egyptian Arabic, Moroccan Darija, French or English), currency, your work or expertise, and your goals. For a known country it fills in the timezone, currency and dialect for you.
-- **Features**: prayer times and worship tracking, a shop sales group, and the WhatsApp bridge. Each one can be turned on or off.
+- **Features**: prayer times and worship tracking, and the WhatsApp bridge. Each one can be turned on or off.
 
 Change your profile later with `/setup` in Telegram (same questions, no keys) or on the dashboard Settings page. Values saved there take priority over `.env`.
 
@@ -77,12 +76,11 @@ Nothing personal is hard-coded. Each value is read at runtime from the settings 
 | Currency | `CURRENCY` | USD |
 | Your work and goals | `PROFILE_WORK`, `PROFILE_GOALS` | none |
 | Prayer times, adhkar and Quran | `FEATURE_PRAYER`, `PRAYER_CITY`, `PRAYER_METHOD` | on; city falls back to yours |
-| Shop sales group | `FEATURE_SHOP` + `MYSHOP_GROUP_JIDS` | on, but inactive until a group is set |
 | WhatsApp bridge | `FEATURE_WHATSAPP` | on (pair from the dashboard) |
 | Extra notes for the prompts | `OWNER_PROFILE_FILE` (markdown) | none |
 | Your projects, for coding and deploys | `PROJECTS_FILE` (JSON) | an example list |
 
-With prayer off, Tokyo drops the prayer reminders, the deen agent and every prayer mention in its prompts, and plans your day in plain blocks (09–13, 14–18, 19–22). With no shop group set, shop lines never appear in summaries. Daily jobs (morning brief, evening review) run on your timezone, not the server's.
+With prayer off, Tokyo drops the prayer reminders, the deen agent and every prayer mention in its prompts, and plans your day in plain blocks (09–13, 14–18, 19–22). Daily jobs (morning brief, evening review) run on your timezone, not the server's.
 
 Your data stays local. `*.db`, `.env`, `whatsapp-auth*/`, media, transcripts and logs are all git-ignored.
 

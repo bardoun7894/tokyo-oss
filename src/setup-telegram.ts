@@ -56,7 +56,7 @@ function finishText(): string {
     `Language: ${setting("PROFILE_LANGUAGE") || "same as you write"}`,
     `Currency: ${setting("CURRENCY") || "USD"}`,
     `Work: ${setting("PROFILE_WORK") || "-"}`,
-    `Prayer: ${yesNo("FEATURE_PRAYER")} · Shop: ${yesNo("FEATURE_SHOP")} · WhatsApp: ${yesNo("FEATURE_WHATSAPP")}`,
+    `Prayer: ${yesNo("FEATURE_PRAYER")} · WhatsApp: ${yesNo("FEATURE_WHATSAPP")}`,
     "",
     "Your answers apply from the next message. Turning a feature on or off fully applies after Tokyo restarts.",
     "Change anything later with /setup or on the dashboard Settings page.",

@@ -6,7 +6,6 @@ import { listSettings, validateSetting, saveSetting, setting } from "../settings
 import { clearCachedPrayerTimes } from "../prayer";
 import { shouldAutoTranscribe, isWorkContact, isTranscribeSetting, CONTACT_CATEGORIES } from "../auto-transcribe";
 import { matchProject } from "../project-registry";
-import { isShopGroup } from "../shop-group";
 import fs from "fs";
 import path from "path";
 import * as db from "../db";
@@ -18,8 +17,6 @@ import type { WeeklyReportData } from "../types";
 import { localToday, localNow, localDateFromTimestamp } from "../utils";
 import { getModel, setModel, getModelLabel } from "../ai";
 import { runClassification, isClassifying, computeHabits } from "../analyzer";
-import { parseSaleAmount } from "../shop-group";
-import { buildMonthly, buildWeekday, buildHourly, buildInsights, formatShopAiContext, statsSince, applyStatsSince, shopRealDhInRange, shopDailyRealDh } from "./shop-insights";
 import projectsRoutes from "./projects-routes";
 import tasksBulkRoutes from "./tasks-bulk-routes";
 import obligationsRoutes from "./obligations-routes";
@@ -64,15 +61,9 @@ function getPeriodRange(period: string): { start: string; end: string } {
   return monthRange();
 }
 
-// Shop revenue on the dashboard comes from the shop-group messages, like the Shop page,
-// in real dirhams. The shop_sales table is a lagging roll-up of the raw in-chat numbers.
-function shopMultiplier(): number {
-  const m = Number(setting("SHOP_PRICE_MULTIPLIER"));
-  return m > 0 ? m : 10;
-}
-
-function shopRealDh(start: string, end: string): number {
-  return shopRealDhInRange(collectShopSales(), start, end, shopMultiplier());
+// Shop revenue comes from the shop_sales table (sales logged with /shopsale).
+function shopRevenueInRange(start: string, end: string): number {
+  return db.getShopSalesSummary(start, end).total || 0;
 }
 
 // Reuses the gatherData pattern from reports.ts
@@ -88,7 +79,7 @@ function gatherWeekData(startDate: string, endDate: string): WeeklyReportData {
   const quranPages = db.getQuranPagesInRange(startDate, endDate);
   const adhkarDays = db.getAdhkarDaysInRange(startDate, endDate);
   const incomeSummary = db.getIncomeSummary(startDate, endDate);
-  const shopRevenue = shopRealDh(startDate, endDate);
+  const shopRevenue = shopRevenueInRange(startDate, endDate);
 
   let devIncome = 0;
   for (const row of incomeSummary) {
@@ -146,7 +137,7 @@ router.get("/api/overview", async (_req, res) => {
 
     const { start: mStart, end: mEnd } = monthRange();
     const incomeSummary = db.getIncomeSummary(mStart, mEnd);
-    const monthShopRevenue = shopRealDh(mStart, mEnd);
+    const monthShopRevenue = shopRevenueInRange(mStart, mEnd);
     let devIncome = 0;
     for (const row of incomeSummary) {
       if (row.source !== "shop") devIncome += row.total;
@@ -161,7 +152,7 @@ router.get("/api/overview", async (_req, res) => {
     const coachingCount = db.getCoachingCountToday();
     const incomeList = db.getIncomeForPeriod(mStart, mEnd) as any[];
     const wStart = weekStart();
-    const shopWeekLog = shopDailyRealDh(collectShopSales(), wStart, t, shopMultiplier());
+    const shopWeekLog = db.getShopSalesForPeriod(wStart, t);
     const activeProjects = db.getActiveProjects() as any[];
     const projectRates = activeProjects
       .filter((p: any) => p.actual_hours > 0)
@@ -766,10 +757,10 @@ router.get("/api/goals", (_req, res) => {
       let currentValue = 0;
       switch (goal.metric) {
         case "income": {
-          // Dev income from the income table, plus the shop's real-DH sales (same source as /api/shop).
+          // Dev income from the income table, plus logged shop sales.
           const summary = db.getIncomeSummary(start, end);
           const dev = summary.filter((r: any) => r.source !== "shop").reduce((s: number, r: any) => s + r.total, 0);
-          currentValue = dev + shopRealDh(start, end);
+          currentValue = dev + shopRevenueInRange(start, end);
           break;
         }
         case "quran_pages":
@@ -1203,7 +1194,7 @@ router.post("/api/settings", (req, res) => {
 router.get("/api/settings/auto-transcribe", (_req, res) => {
   try {
     const contacts = db.listVoiceContacts().map((c) => {
-      const facts = { category: c.category, matchesProject: !!matchProject(c.name ?? ""), isShopGroup: isShopGroup(c.jid) };
+      const facts = { category: c.category, matchesProject: !!matchProject(c.name ?? "") };
       return {
         jid: c.jid,
         name: c.name || c.jid.split("@")[0],
@@ -1357,226 +1348,6 @@ router.get("/api/chat-analyzer/habits", (_req, res) => {
     res.status(500).json({ error: "Failed to load habits data" });
   }
 });
-
-// ========================
-// GET /api/shop  — the seller's shop-group sales
-// ========================
-// Sales are bare DH numbers posted in the WhatsApp shop group. The group JID
-// has changed once already (the old one went silent 2026-04-18), so we read
-// every known shop JID and let the message log be the source of truth.
-const SHOP_GROUP_JIDS: string[] = (
-  process.env.SHOP_GROUP_JIDS ||
-  "120363000000000002@g.us,120363000000000001@g.us"
-)
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean);
-
-const SHOP_TZ = process.env.TIMEZONE || "UTC";
-
-function shopLocalHour(ts: number): number {
-  const h = new Date(ts * 1000).toLocaleString("en-GB", {
-    timeZone: SHOP_TZ,
-    hour: "2-digit",
-    hour12: false,
-  });
-  return parseInt(h, 10) || 0;
-}
-
-function shopLocalTime(ts: number): string {
-  return new Date(ts * 1000).toLocaleString("en-GB", {
-    timeZone: SHOP_TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
-
-interface ShopSale {
-  id: number;
-  amount: number;
-  date: string;
-  time: string;
-  hour: number;
-  sender: string;
-  senderId: string;
-  source: "text" | "voice";
-  raw: string;
-}
-
-function collectShopSales(): ShopSale[] {
-  const rows = db.getShopGroupMessages(SHOP_GROUP_JIDS);
-  const sales: ShopSale[] = [];
-  for (const r of rows) {
-    const isVoice = r.message_type === "audio" || r.message_type === "ptt";
-    const text = (isVoice ? r.transcription : r.content) || r.content || "";
-    const amount = parseSaleAmount(text);
-    if (amount === null) continue;
-    sales.push({
-      id: r.id,
-      amount,
-      date: localDateFromTimestamp(r.timestamp),
-      time: shopLocalTime(r.timestamp),
-      hour: shopLocalHour(r.timestamp),
-      sender: r.sender_name || r.sender || "unknown",
-      senderId: r.sender || r.sender_name || "unknown",
-      source: isVoice ? "voice" : "text",
-      raw: text.trim().slice(0, 40),
-    });
-  }
-  return applyStatsSince(sales);
-}
-
-router.get("/api/shop", (_req, res) => {
-  try {
-    const sales = collectShopSales();
-
-    const todayStr = today();
-    const weekStr = weekStart();
-    const { start: monthStartStr } = monthRange();
-
-    const sum = (list: ShopSale[]) => list.reduce((a, s) => a + s.amount, 0);
-    const round2 = (n: number) => Math.round(n * 100) / 100;
-
-    const todaySales = sales.filter((s) => s.date === todayStr);
-    const weekSales = sales.filter((s) => s.date >= weekStr);
-    const monthSales = sales.filter((s) => s.date >= monthStartStr);
-
-    // Daily series
-    const byDate = new Map<string, ShopSale[]>();
-    for (const s of sales) {
-      const arr = byDate.get(s.date);
-      if (arr) arr.push(s);
-      else byDate.set(s.date, [s]);
-    }
-    const daily = [...byDate.entries()]
-      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
-      .map(([date, list]) => ({
-        date,
-        total: round2(sum(list)),
-        count: list.length,
-        avg: round2(sum(list) / list.length),
-        max: round2(Math.max(...list.map((s) => s.amount))),
-      }));
-
-    // Hour / weekday / month rollups all come from the shared insights module,
-    // so the dashboard and the WhatsApp AI cannot disagree about the numbers.
-    const hourly = buildHourly(sales);
-    const monthly = buildMonthly(sales);
-    const weekday = buildWeekday(sales);
-
-    // Per-seller breakdown
-    // Keyed by LID, not pushname — WhatsApp display names change over time and
-    // would otherwise split one person into several "sellers".
-    const bySeller = new Map<string, { name: string; total: number; count: number }>();
-    for (const s of sales) {
-      const cur = bySeller.get(s.senderId) || { name: s.sender, total: 0, count: 0 };
-      cur.name = s.sender; // sales are ascending, so this ends on the latest pushname
-      cur.total += s.amount;
-      cur.count += 1;
-      bySeller.set(s.senderId, cur);
-    }
-    const sellers = [...bySeller.values()]
-      .map((v) => ({ name: v.name, total: round2(v.total), count: v.count }))
-      .sort((a, b) => b.total - a.total);
-
-    const bestDay = daily.reduce<{ date: string; total: number } | null>(
-      (best, d) => (!best || d.total > best.total ? { date: d.date, total: d.total } : best),
-      null,
-    );
-
-    // Last-7-day average of *active* days, for a "how is today doing" signal
-    const last7 = daily.slice(-7);
-    const avgDay = last7.length ? round2(sum2(last7) / last7.length) : 0;
-
-    const insights = buildInsights(sales, {
-      today: todayStr,
-      weekStart: weekStr,
-      prevWeekStart: shiftDays(weekStr, -7),
-    });
-
-    res.json({
-      groupJids: SHOP_GROUP_JIDS,
-      statsSince: statsSince() || null,
-      totals: {
-        today: round2(sum(todaySales)),
-        week: round2(sum(weekSales)),
-        month: round2(sum(monthSales)),
-        all: round2(sum(sales)),
-      },
-      counts: {
-        today: todaySales.length,
-        week: weekSales.length,
-        month: monthSales.length,
-        all: sales.length,
-      },
-      stats: {
-        avgSale: sales.length ? round2(sum(sales) / sales.length) : 0,
-        maxSale: sales.length ? round2(Math.max(...sales.map((s) => s.amount))) : 0,
-        minSale: sales.length ? round2(Math.min(...sales.map((s) => s.amount))) : 0,
-        avgDay,
-        activeDays: daily.length,
-        firstDate: daily.length ? daily[0].date : null,
-        lastDate: daily.length ? daily[daily.length - 1].date : null,
-        bestDay,
-      },
-      sellers,
-      daily,
-      hourly,
-      monthly,
-      weekday,
-      insights,
-      recent: sales.slice(-60).reverse(),
-    });
-  } catch (err) {
-    console.error("Shop query error:", err);
-    res.status(500).json({ error: "Failed to load shop data" });
-  }
-});
-
-/** Shift a YYYY-MM-DD by whole days. Noon UTC dodges any DST edge. */
-function shiftDays(date: string, delta: number): string {
-  const d = new Date(date + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + delta);
-  return d.toISOString().slice(0, 10);
-}
-
-// GET /api/shop/ai-context — the same sales, written as a brief a model can
-// reason over. Kept next to /api/shop deliberately: one query, one shape of
-// truth, two renderings. ?multiplier= overrides the in-chat to real-DH scale.
-router.get("/api/shop/ai-context", (req, res) => {
-  try {
-    const raw = Number(req.query.multiplier);
-    const multiplier = raw > 0 ? raw : 10;
-    const sales = collectShopSales();
-    const todayStr = today();
-    const weekStr = weekStart();
-    const text = formatShopAiContext({
-      sales,
-      today: todayStr,
-      weekStart: weekStr,
-      prevWeekStart: shiftDays(weekStr, -7),
-      multiplier,
-    });
-    if (req.query.format === "text") {
-      res.type("text/plain").send(text);
-      return;
-    }
-    res.json({
-      multiplier,
-      generatedAt: new Date().toISOString(),
-      salesCount: sales.length,
-      text,
-    });
-  } catch (err) {
-    console.error("Shop AI context error:", err);
-    res.status(500).json({ error: "Failed to build shop AI context" });
-  }
-});
-
-function sum2(list: Array<{ total: number }>): number {
-  return list.reduce((a, d) => a + d.total, 0);
-}
 
 // Instagram bot dials live in their own router to keep this file readable.
 router.use(projectsRoutes);

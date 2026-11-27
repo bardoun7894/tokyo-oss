@@ -24,7 +24,7 @@ function frozenRows(): string[][] {
 const concrete = (pattern: string): string => pattern.replace(/:[A-Za-z]+/g, "x1");
 
 test("every row has method, path pattern, cap, confirm class, paid flag, body limit and rate class", () => {
-  assert.equal(LIFE_ROWS.length, 99);
+  assert.equal(LIFE_ROWS.length, 98);
   const ids = new Set<string>();
   for (const r of LIFE_ROWS) {
     assert.match(r.id, /^L\d+$/);
@@ -43,7 +43,7 @@ test("every row has method, path pattern, cap, confirm class, paid flag, body li
     assert.equal(r.rate === "R", r.method === "GET", "reads are R: " + r.id);
     assert.equal(r.paid, r.rate === "P", "paid rows are the P class: " + r.id);
   }
-  assert.equal(LIFE_ROWS.filter((r) => r.method === "GET").length, 41);
+  assert.equal(LIFE_ROWS.filter((r) => r.method === "GET").length, 40);
   assert.equal(LIFE_ROWS.filter((r) => r.method !== "GET").length, 58);
   assert.equal(LIFE_ROWS.filter((r) => r.confirm === "CS").length, 24);
   assert.deepEqual(LIFE_ROWS.filter((r) => r.paid).map((r) => r.id), ["L79", "L92", "L94", "L95", "L96"]);
@@ -51,7 +51,7 @@ test("every row has method, path pattern, cap, confirm class, paid flag, body li
 
 test("the table is exactly the frozen table of research-life.md, row by row", () => {
   const frozen = frozenRows();
-  assert.equal(frozen.length, 99);
+  assert.equal(frozen.length, 98);
   const sizeOf = (cell: string): number => {
     if (cell === "64k") return 64 * 1024;
     if (cell === "-") return 0;
@@ -68,7 +68,7 @@ test("the table is exactly the frozen table of research-life.md, row by row", ()
 test("excluded routes never match, with any method, and neither do dashboard-only paths", () => {
   const excluded = [
     "/settings/kie-key", "/auth/password", "/auth/login", "/whatsapp/connect", "/groupchat/open",
-    "/clients", "/report/latest", "/progress/week", "/journals", "/shop/ai-context",
+    "/clients", "/report/latest", "/progress/week", "/journals", "/shop", "/shop/ai-context",
     "/internal/status", "/internal/actions/x1", "/login", "/", "/favicon.ico", "/anything-else", "/groupchat", "/groupchat/messages",
   ];
   for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]) {
@@ -131,7 +131,7 @@ const matches = (row: LifeRow, p: string): boolean => row.regex.test(p);
 test("every sample's path matches its own row, and only that row", () => {
   const dir = path.join(ROOT, "test-fixtures", "life");
   const files = fs.readdirSync(dir).filter((f) => /^L\d+\.json$/.test(f));
-  assert.equal(files.length, 41);
+  assert.equal(files.length, 40);
   for (const f of files) {
     const s = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as { id: string; method: string; path: string };
     const row = LIFE_ROWS.find((r) => r.id === s.id);
@@ -152,12 +152,12 @@ test("path parameters are captured", () => {
   assert.equal(matchLife("GET", "/media/gallery-1.jpg")?.id, "L8");
 });
 
-test("POST /settings carries the key allowlist: 34 safe, 6 with a confirm sheet, 3 excluded, and the table covers every live key once", () => {
+test("POST /settings carries the key allowlist: 33 safe, 3 with a confirm sheet, 3 excluded, and the table covers every live key once", () => {
   const row = LIFE_ROWS.find((r) => r.id === "L97")!;
   assert.deepEqual([row.method, row.pattern], ["POST", "/settings"]);
   assert.equal(row.settingsKeys, SETTINGS_KEYS);
-  assert.equal(SETTINGS_KEYS.safe.length, 34);
-  assert.deepEqual([...SETTINGS_KEYS.confirm], ["TRANSCRIBE_ENABLED", "WA_AUTO_REPLIES", "SHOP_AI_REPLIES", "SHOP_PRICE_MULTIPLIER", "FEATURE_WHATSAPP", "FEATURE_SHOP"]);
+  assert.equal(SETTINGS_KEYS.safe.length, 33);
+  assert.deepEqual([...SETTINGS_KEYS.confirm], ["TRANSCRIBE_ENABLED", "WA_AUTO_REPLIES", "FEATURE_WHATSAPP"]);
   assert.deepEqual([...SETTINGS_KEYS.excluded], ["JOBHUNT_DRY_RUN", "JOBHUNT_DAILY_CAP", "JOBHUNT_AUTOSEND_SCORE"]);
   const all = [...SETTINGS_KEYS.safe, ...SETTINGS_KEYS.confirm, ...SETTINGS_KEYS.excluded];
   assert.equal(new Set(all).size, all.length, "no key in two lists");

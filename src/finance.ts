@@ -1,7 +1,7 @@
 import * as db from "./db";
 import type { Bot } from "grammy";
 import { localToday, localNow } from "./utils";
-import { currency, shopOn } from "./profile";
+import { currency } from "./profile";
 
 function getMonthRange(): { start: string; end: string } {
   const now = localNow();
@@ -15,7 +15,7 @@ export function registerFinanceCommands(bot: Bot): void {
     const parts = ctx.match.trim().split(/\s+/);
     const amount = parseFloat(parts[0]);
     if (!amount || isNaN(amount)) {
-      await ctx.reply(`Usage: /income [amount] [source]\nSources: direct (salary, cash, transfers), upwork, mostaql, saas, other${shopOn() ? ", shop" : ""}\n\nExample: /income 1500 direct`);
+      await ctx.reply(`Usage: /income [amount] [source]\nSources: direct (salary, cash, transfers), upwork, mostaql, saas, other\n\nExample: /income 1500 direct`);
       return;
     }
     const source = parts[1] || "direct";
@@ -39,7 +39,6 @@ export function registerFinanceCommands(bot: Bot): void {
   bot.command("money", async (ctx) => {
     const { start, end } = getMonthRange();
     const incomeSummary = db.getIncomeSummary(start, end);
-    const shopSummary = db.getShopSalesSummary(start, end);
 
     let devTotal = 0;
     const devLines: string[] = [];
@@ -50,8 +49,7 @@ export function registerFinanceCommands(bot: Bot): void {
       }
     }
 
-    const shopTotal = shopSummary.total || 0;
-    const grandTotal = devTotal + (shopOn() ? shopTotal : 0);
+    const grandTotal = devTotal;
 
     const month = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
@@ -59,10 +57,6 @@ export function registerFinanceCommands(bot: Bot): void {
     const cur = currency();
     msg += `💼 *Work Income:* ${devTotal} ${cur}\n`;
     if (devLines.length > 0) msg += devLines.join("\n") + "\n";
-    if (shopOn()) {
-      msg += `\n🏪 *Shop Revenue:* ${shopTotal} ${cur}`;
-      if (shopSummary.days_tracked > 0) msg += ` (${shopSummary.days_tracked} days, ${shopSummary.total_items || "?"} items)`;
-    }
     msg += `\n\n📊 *Total:* ${grandTotal} ${cur}`;
 
     await ctx.reply(msg, { parse_mode: "Markdown" });
@@ -95,15 +89,11 @@ export function registerFinanceCommands(bot: Bot): void {
 export function getFinancialContext(): string {
   const { start, end } = getMonthRange();
   const incomeSummary = db.getIncomeSummary(start, end);
-  const shopSummary = db.getShopSalesSummary(start, end);
 
   let devTotal = 0;
   for (const row of incomeSummary) {
     if (row.source !== "shop") devTotal += row.total;
   }
-  const shopTotal = shopSummary.total || 0;
 
-  const cur = currency();
-  if (!shopOn()) return `Work income: ${devTotal} ${cur}`;
-  return `Work: ${devTotal} ${cur} | Shop: ${shopTotal} ${cur} | Total: ${devTotal + shopTotal} ${cur}`;
+  return `Work income: ${devTotal} ${currency()}`;
 }

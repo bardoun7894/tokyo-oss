@@ -36,7 +36,7 @@ const SCOPE = "owner";
 
 export const MODULES = [
   ["tasks", "Tasks"], ["work", "Work"], ["habits", "Habits"], ["deen", "Deen"], ["finance", "Finance"],
-  ["shop", "Shop"], ["projects", "Projects"], ["goals", "Goals"], ["journal", "Journal"], ["schedule", "Calendar"],
+  ["projects", "Projects"], ["goals", "Goals"], ["journal", "Journal"], ["schedule", "Calendar"],
   ["whatsapp", "WhatsApp"], ["instagram", "Instagram"], ["chat", "Chat"], ["media", "Media"],
   ["transcripts", "Transcripts"], ["content", "Content"], ["trends", "Trends"], ["analytics", "Analytics"], ["server", "Server"],
 ] as const;
@@ -67,8 +67,6 @@ export const SETTINGS: SettingDef[] = [
     scope: "server", help: "Read and answer WhatsApp from Tokyo. Takes effect after a restart." },
   { key: "FEATURE_PRAYER", section: "features", label: "Prayer times and worship", type: "bool", default: "1", on: "1", off: "0",
     scope: "server", help: "Prayer reminders, adhkar and Quran tracking, and planning around prayer times." },
-  { key: "FEATURE_SHOP", section: "features", label: "Shop sales group", type: "bool", default: "1", on: "1", off: "0",
-    scope: "server", help: "Logs sales posted in a WhatsApp group. Only active when MYSHOP_GROUP_JIDS is set in .env." },
 
   { key: "PRAYER_CITY", section: "profile", label: "Prayer city", type: "text",
     help: "Empty: your city above." },
@@ -92,9 +90,6 @@ export const SETTINGS: SettingDef[] = [
 
   { key: "WA_AUTO_REPLIES", section: "whatsapp", label: "Auto-reply to incoming WhatsApp messages", type: "bool", default: "1", on: "1", off: "0",
     help: "Off: Tokyo still reads, logs and forwards to Telegram, but sends nothing back to the contact. Replies you send yourself still go out." },
-  { key: "SHOP_AI_REPLIES", section: "whatsapp", label: "AI replies in the shop group", type: "bool", default: "0", on: "1", off: "0" },
-  { key: "SHOP_PRICE_MULTIPLIER", section: "whatsapp", label: "Shop price multiplier", type: "number", default: "10", min: 0.01, max: 1000,
-    help: "Sale amounts from the shop group are multiplied by this (voice notes quote prices in tens)." },
 
   { key: "JOBHUNT_DRY_RUN", section: "jobhunt", label: "Dry run (do not send applications)", type: "bool", on: "true", off: "false",
     onUnlessOff: true, help: "Turning this off sends real emails to employers." },

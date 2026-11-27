@@ -325,7 +325,7 @@ test("POST /settings is checked against the key allowlist before the handler: ex
   }
   for (const body of [{ key: "NOPE", value: "1" }, { key: "constructor", value: "1" }, { value: "1" }, { key: 5 }, {}, "x"]) assert.equal((await post(body)).status, 400, JSON.stringify(body));
   assert.equal(t.seen.length, 0, "none of those reached the handler");
-  for (const key of ["PROFILE_NAME", "MODULE_TASKS", "WA_AUTO_REPLIES", "SHOP_PRICE_MULTIPLIER"]) assert.equal((await post({ key, value: null })).status, 200, key);
+  for (const key of ["PROFILE_NAME", "MODULE_TASKS", "WA_AUTO_REPLIES", "TRANSCRIBE_ENABLED"]) assert.equal((await post({ key, value: null })).status, 200, key);
   assert.equal(t.seen.length, 4);
   assert.ok(t.audit().every((a) => a.action === "life.POST.L97"));
   await t.close();

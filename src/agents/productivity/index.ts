@@ -1,7 +1,7 @@
 import type { Agent, AgentContext, AgentResult, AgentDomain } from "../types";
 import type { AgentEvent } from "../event-bus";
 import { localToday, localNow } from "../../utils";
-import { currency, shopOn, prayerOn } from "../../profile";
+import { currency, prayerOn } from "../../profile";
 
 // ─── Helpers ───────────────────────────────────────────────
 
@@ -252,7 +252,7 @@ async function handleWeek(ctx: AgentContext): Promise<AgentResult> {
       `⏱ Work: ${progress.work.totalHours}h${Object.entries(progress.work.byType).map(([k, v]) => ` (${k}: ${v}h)`).join("") || ""}`,
       `✅ Habits: ${progress.habits.rate}% completion`,
       ...(prayerOn() ? [`📖 Quran: ${progress.deen.quranPages} pages (${progress.deen.quranDays} days)`] : []),
-      `💰 Income: ${progress.finance.total} ${currency()}${shopOn() && progress.finance.shopRevenue ? ` + ${progress.finance.shopRevenue} shop` : ""}`,
+      `💰 Income: ${progress.finance.total} ${currency()}`,
       `📝 Journal: ${progress.journal.entries} entries`,
     ];
 
@@ -416,7 +416,7 @@ async function handleAction(action: Record<string, any>, ctx: AgentContext): Pro
 Tasks: ${progress.tasks.completed} done / ${progress.tasks.created} created
 Work: ${progress.work.totalHours}h (${progress.work.daysWorked} days, avg ${progress.work.avgHoursPerWorkDay}h/day)
 Habits: ${progress.habits.rate}% completion
-${prayerOn() ? `Quran: ${progress.deen.quranPages} pages (${progress.deen.quranDays} days)\n` : ""}Income: ${progress.finance.total} ${currency()} (work: ${progress.finance.devIncome}${shopOn() ? `, shop: ${progress.finance.shopRevenue}` : ""})
+${prayerOn() ? `Quran: ${progress.deen.quranPages} pages (${progress.deen.quranDays} days)\n` : ""}Income: ${progress.finance.total} ${currency()} (work: ${progress.finance.devIncome})
 Journal: ${progress.journal.entries} entries`;
     }
 

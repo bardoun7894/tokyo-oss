@@ -4,7 +4,7 @@ import { getFinancialContext } from "./finance";
 import { getDeenContext } from "./quran";
 import type { WeeklyReportData } from "./types";
 import { localNow, localToday } from "./utils";
-import { currency, shopOn, prayerOn, ownerName, ownerProfile, languageRule } from "./profile";
+import { currency, prayerOn, ownerName, ownerProfile, languageRule } from "./profile";
 
 // Through the proxy gateway (Max subscription) like the rest of Tokyo, not the paid API key.
 const anthropic = new Anthropic({
@@ -78,7 +78,7 @@ DATA:
 - Work hours: ${Math.round(data.totalWorkMinutes / 60)}h (${Object.entries(data.workByType).map(([k, v]) => `${k}: ${Math.round(v / 60)}h`).join(", ") || "none tracked"})
 - Habits: ${data.habitsCompleted}/${data.habitsTotal} completed
 ${prayer ? `- Quran: ${data.quranPages} pages read\n- Adhkar: morning ${data.adhkarDays.morning} days, evening ${data.adhkarDays.evening} days\n` : ""}- Work income: ${data.devIncome} ${currency()}
-${shopOn() ? `- Shop revenue: ${data.shopRevenue} ${currency()}\n` : ""}- Total: ${data.totalIncome} ${currency()}
+- Total: ${data.totalIncome} ${currency()}
 
 Give scores 1-10 for: Productivity, ${prayer ? "Deen, Work-Life-Deen Balance" : "Work-Life Balance"}.
 Include: top 3 wins, top 3 priorities for next ${period === "weekly" ? "week" : "month"}, ${prayer ? "one Islamic motivational reminder" : "one short motivational line"}.

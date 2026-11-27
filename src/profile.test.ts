@@ -11,7 +11,7 @@ let s: typeof import("./settings");
 let p: typeof import("./profile");
 
 const KEYS = ["PROFILE_NAME", "PROFILE_COUNTRY", "PROFILE_CITY", "PROFILE_LANGUAGE", "PROFILE_WORK", "PROFILE_GOALS",
-  "CURRENCY", "TIMEZONE", "FEATURE_PRAYER", "FEATURE_SHOP", "FEATURE_WHATSAPP", "OWNER_NAME", "MYSHOP_GROUP_JIDS", "MYSHOP_GROUP_JID", "OWNER_PROFILE_FILE"];
+  "CURRENCY", "TIMEZONE", "FEATURE_PRAYER", "FEATURE_WHATSAPP", "OWNER_NAME", "OWNER_PROFILE_FILE"];
 
 before(async () => {
   const raw = require("better-sqlite3")(process.env.TOKYO_DB_PATH);
@@ -32,7 +32,6 @@ test("a fresh install is neutral: no name, UTC, USD, prayer on, no shop", () => 
   assert.equal(p.currency(), "USD");
   assert.equal(p.languageRule(), "Answer in the language the user writes in.");
   assert.equal(p.prayerOn(), true);
-  assert.equal(p.shopOn(), false, "shop needs a group JID as well as the switch");
   const profile = p.ownerProfile();
   assert.doesNotMatch(profile, /Morocc|Casablanca|Darija|\bDH\b|MAD|father|developer/i);
 });
@@ -46,7 +45,6 @@ test("an Egyptian nurse without prayer or shop gets exactly that in the prompt",
   s.saveSetting("CURRENCY", "EGP");
   s.saveSetting("PROFILE_WORK", "Nurse, night shifts");
   s.saveSetting("FEATURE_PRAYER", "0");
-  s.saveSetting("FEATURE_SHOP", "0");
 
   assert.equal(p.ownerName(), "Mona");
   assert.equal(p.currency(), "EGP");
@@ -70,13 +68,6 @@ test("resetting TIMEZONE goes back to the .env value", () => {
 test("an invalid timezone is refused", () => {
   assert.ok(s.validateSetting("TIMEZONE", "Mars/Base"));
   assert.equal(s.validateSetting("TIMEZONE", "Africa/Cairo"), null);
-});
-
-test("the shop is on only with the switch AND a group JID", () => {
-  process.env.MYSHOP_GROUP_JIDS = "120363000000000001@g.us";
-  assert.equal(p.shopOn(), true);
-  s.saveSetting("FEATURE_SHOP", "0");
-  assert.equal(p.shopOn(), false);
 });
 
 test("OWNER_NAME in .env still works when PROFILE_NAME is unset", () => {

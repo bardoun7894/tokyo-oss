@@ -1,6 +1,6 @@
 import * as db from "./db";
 import type { Bot } from "grammy";
-import { currency, shopOn, prayerOn } from "./profile";
+import { currency, prayerOn } from "./profile";
 
 export function registerClientCommands(bot: Bot): void {
   bot.command("clients", async (ctx) => {

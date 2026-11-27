@@ -46,7 +46,7 @@ export function isOn(s: SettingItem): boolean {
 // Sidebar paths -> module switch id (MODULE_<ID>).
 const PATH_MODULE: Record<string, string> = {
   "/tasks": "tasks", "/work": "work", "/habits": "habits", "/deen": "deen", "/finance": "finance",
-  "/money": "money", "/shop": "shop", "/projects": "projects", "/goals": "goals", "/journal": "journal", "/schedule": "schedule",
+  "/money": "money", "/projects": "projects", "/goals": "goals", "/journal": "journal", "/schedule": "schedule",
   "/whatsapp": "whatsapp", "/instagram": "instagram", "/chat": "chat", "/media": "media",
   "/transcripts": "transcripts", "/content": "content", "/trends": "trends", "/chat-analytics": "analytics", "/server": "server",
 };
@@ -65,7 +65,7 @@ export function useModuleVisible(): (path: string) => boolean {
 /** Which Settings section the gear should open on a given page. */
 export function settingsSectionFor(pathname: string): string {
   if (pathname.startsWith("/deen")) return "profile";
-  if (["/whatsapp", "/transcripts", "/shop"].some((p) => pathname.startsWith(p))) return "whatsapp";
+  if (["/whatsapp", "/transcripts"].some((p) => pathname.startsWith(p))) return "whatsapp";
   if (pathname.startsWith("/tasks") || pathname.startsWith("/journal")) return "ai";
   return "modules";
 }

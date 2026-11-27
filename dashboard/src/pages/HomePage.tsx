@@ -65,7 +65,6 @@ const SHORTCUTS: { to: string; label: string }[] = [
   { to: "/whatsapp", label: "WhatsApp" },
   { to: "/instagram", label: "Instagram" },
   { to: "/chat", label: "Chat" },
-  { to: "/shop", label: "Shop" },
   { to: "/projects", label: "Projects" },
   { to: "/media", label: "Media" },
   { to: "/transcripts", label: "Transcripts" },

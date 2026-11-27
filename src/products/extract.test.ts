@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import { extractTitle, resolveCaption } from './extract';
 
 test('brand in quotes plus garment and colour keywords', () => {
-  const content = '[Image] [Transcription: This is a product photo showing "Aya mode" velvet kaftan in taupe color]';
+  const content = '[Image] [Transcription: This is a product photo showing "Nova mode" velvet kaftan in taupe color]';
   const { title, brand } = extractTitle(content);
-  assert.equal(brand, 'Aya mode');
-  assert.match(title, /^Aya mode — /);
+  assert.equal(brand, 'Nova mode');
+  assert.match(title, /^Nova mode — /);
   assert.match(title, /kaftan/i);
   assert.match(title, /taupe/i);
 });
 
 test('arabic brand name in quotes', () => {
-  const content = '[Image] [Transcription: منتج جميل من "أزياء شمس" جلابية سوداء]';
+  const content = '[Image] [Transcription: منتج جميل من "أزياء نجمة" جلابية سوداء]';
   const { title, brand } = extractTitle(content);
-  assert.equal(brand, 'أزياء شمس');
-  assert.match(title, /^أزياء شمس — /);
+  assert.equal(brand, 'أزياء نجمة');
+  assert.match(title, /^أزياء نجمة — /);
 });
 
 test('no brand quoted falls back to garment + colour without a leading dash', () => {
@@ -42,26 +42,26 @@ test('empty content falls back to a generic product title, using messageId when 
 });
 
 test('content without the [Image] [Transcription: ...] wrapper is still parsed', () => {
-  const { title, brand } = extractTitle('"Ghita Style" burnout robe, black');
-  assert.equal(brand, 'Ghita Style');
+  const { title, brand } = extractTitle('"Lumo Style" burnout robe, black');
+  assert.equal(brand, 'Lumo Style');
   assert.match(title, /burnout/i);
   assert.match(title, /black/i);
 });
 
 // The real 2026 transcription pipeline emphasizes brand names with **bold**
-// markdown at least as often as with quotes (real msg ids from the live
-// catalog jid 182012157624438@lid, see specs/products-catalog/CONTRACT.md).
+// markdown at least as often as with quotes (message ids from a live
+// supplier catalog).
 test('bold-markdown brand is picked up when no quotes are present (real msg 62399)', () => {
-  const content = '[Image] [Transcription: **Aya Mode** fashion advertisement featuring a **مريا زقلي (Maria Zaqli)** — a pink and gold metallic/brocade midi dress with long sleeves and embroidered chest detail, displayed on a mannequin. A fabric swatch insert in the bottom right shows the dress available in multiple colors (purple, green, gray, pink, blue).]';
+  const content = '[Image] [Transcription: **Nova Mode** fashion advertisement featuring a **مودا ساتان (Moda Satin)** — a pink and gold metallic/brocade midi dress with long sleeves and embroidered chest detail, displayed on a mannequin. A fabric swatch insert in the bottom right shows the dress available in multiple colors (purple, green, gray, pink, blue).]';
   const { title, brand } = extractTitle(content);
-  assert.equal(brand, 'Aya Mode');
-  assert.match(title, /^Aya Mode — /);
+  assert.equal(brand, 'Nova Mode');
+  assert.match(title, /^Nova Mode — /);
 });
 
 test('bold-markdown Arabic brand starting with أزياء is picked up (real msg 44155 shape)', () => {
-  const content = '[Image] [Transcription: This is a product photo from **أزياء ياقوت** (Yaqout Fashion) featuring a long printed maxi dress/kaftan with pink lace neckline detail.]';
+  const content = '[Image] [Transcription: This is a product photo from **أزياء مرجان** (Morjan Fashion) featuring a long printed maxi dress/kaftan with pink lace neckline detail.]';
   const { brand } = extractTitle(content);
-  assert.equal(brand, 'أزياء ياقوت');
+  assert.equal(brand, 'أزياء مرجان');
 });
 
 test('a bold garment/style description is not mistaken for a brand (real msg 16191 — no company in this caption)', () => {

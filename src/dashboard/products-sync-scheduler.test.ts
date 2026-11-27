@@ -23,7 +23,7 @@ process.env.CURRENCY = "DH"; // captions carry the configured currency; these fi
 const dir = mkdtempSync(join(tmpdir(), "tokyo-products-sched-"));
 process.env.TOKYO_DB_PATH = join(dir, "life.db");
 
-const SUPPLIER_JID = "182012157624438@lid";
+const SUPPLIER_JID = "15550100001@lid";
 
 function rawDb() {
   return require("better-sqlite3")(process.env.TOKYO_DB_PATH as string);
@@ -64,7 +64,7 @@ test("startProductsSync: runs once at boot, then on the interval, and a second c
   raw.prepare(`
     INSERT INTO whatsapp_messages (jid, content, message_type, from_me, timestamp, media_path)
     VALUES (?, ?, 'image', 0, ?, ?)
-  `).run(SUPPLIER_JID, '[Image] [Transcription: "Aya mode" velvet kaftan taupe]', 1789923000, "whatsapp-media/wa_sched_test.jpg");
+  `).run(SUPPLIER_JID, '[Image] [Transcription: "Nova mode" velvet kaftan taupe]', 1789923000, "whatsapp-media/wa_sched_test.jpg");
   raw.close();
 
   mock.timers.enable({ apis: ["setTimeout", "setInterval"] });

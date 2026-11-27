@@ -29,7 +29,7 @@ test("every table row belongs to a known section, and every section has a row", 
 test("sections come in the shell's order: Today, Plan, Work and money, Business, Comms, System", () => {
   assert.deepEqual([...SECTION_IDS], [
     "today", "tasks", "habits", "goals", "schedule", "journal", "deen",
-    "work", "money", "finance", "trends", "shop",
+    "work", "money", "finance", "trends",
     "products", "content", "instagram", "repos",
     "whatsapp", "chat", "analytics", "transcripts", "media",
     "server", "settings",

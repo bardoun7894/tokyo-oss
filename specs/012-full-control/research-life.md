@@ -24,7 +24,6 @@ Legend: cap `life:read` for GET, `life:write` otherwise. Confirm class `none` or
 | L12 | GET | `/adhkar/history` | life:read | none | no | - | R | Deen |
 | L13 | GET | `/quran/history` | life:read | none | no | - | R | Deen |
 | L14 | GET | `/journal` | life:read | none | no | - | R | Journal |
-| L15 | GET | `/shop` | life:read | none | no | - | R | Shop |
 | L16 | GET | `/products` | life:read | none | no | - | R | Products |
 | L17 | GET | `/products/stats` | life:read | none | no | - | R | Products |
 | L18 | GET | `/products/batches` | life:read | none | no | - | R | Products |
@@ -123,14 +122,13 @@ Legend: cap `life:read` for GET, `life:write` otherwise. Confirm class `none` or
 | GET | `/report/latest` | no page uses it |
 | GET | `/progress/:period` | no page uses it |
 | GET | `/journals` | no page uses it |
-| GET | `/shop/ai-context` | model prompt context blob, no page uses it |
 | * | `/internal/*` | service-to-service routes (action offers, deploy, feed, triage, status) |
 | * | `/login, /, /favicon.ico, /{*splat}` | dashboard HTML shell |
 
 ## `POST /settings` key allowlist (live keys = `SETTINGS` in `src/settings.ts`, 33 keys)
 
 - Safe, no sheet (26): PROFILE_NAME, PRAYER_CITY, PRAYER_COUNTRY, PRAYER_METHOD, JEV_ENABLED, AREAS_ENABLED, JOBHUNT_MIN_SCORE, and the 19 `MODULE_*` switches.
-- Safe with confirm sheet (4): TRANSCRIBE_ENABLED, WA_AUTO_REPLIES, SHOP_AI_REPLIES, SHOP_PRICE_MULTIPLIER (each changes what Tokyo sends or spends).
+- Safe with confirm sheet (2): TRANSCRIBE_ENABLED, WA_AUTO_REPLIES (each changes what Tokyo sends or spends).
 - Excluded (3): JOBHUNT_DRY_RUN (turning it off sends real emails to employers); JOBHUNT_DAILY_CAP (raises the number of real application emails per day); JOBHUNT_AUTOSEND_SCORE (lowering it sends applications without review).
 - The gateway checks `key` against these lists before the request reaches the handler; `validateSetting` (`src/settings.ts:115`) still runs behind it. `value: null` (reset) follows the same key rule.
 

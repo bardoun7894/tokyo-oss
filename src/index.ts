@@ -45,11 +45,10 @@ const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const USER_ID = process.env.TELEGRAM_USER_ID;
 import { isOwnerUpdate } from "./tg-guard";
 import { handleApprovalText } from "./tg-approve";
-import { setShopChatFn } from "./shop-group";
 import { startObligationReminders } from "./obligation-reminders";
 import { registerSetup, profileIsSet } from "./setup-telegram";
 import { applyStoredTimezone } from "./settings";
-import { ownerName, currency, prayerOn, shopOn, whatsappOn } from "./profile";
+import { ownerName, currency, prayerOn, whatsappOn } from "./profile";
 
 if (!BOT_TOKEN) {
   console.error("Missing TELEGRAM_BOT_TOKEN in .env");
@@ -282,7 +281,7 @@ bot.command("start", async (ctx) => {
 
 ${prayerOn() ? "بسم الله الرحمن الرحيم\n\n" : ""}Hi ${ownerName()}! I keep your tasks, habits, goals, journal and money${whatsappOn() ? ", plus your WhatsApp," : ""} in one place.
 ${prayerOn() ? "\n🕌 Prayer times are always priority.\n📖 Quran & adhkar tracked daily.\n" : ""}
-💰 Amounts are in ${currency()}.${shopOn() ? " Shop sales come from your WhatsApp group." : ""}
+💰 Amounts are in ${currency()}.
 
 ${profileIsSet() ? "Change your profile any time with /setup." : "👉 First time? Send /setup and tell me about you (2 minutes)."}
 
@@ -321,7 +320,7 @@ ${prayerOn() ? `
 
 ⏱ *Work*
 /work [project] — Start work session
-${shopOn() ? "/shop — Start shop session\n" : ""}/stopwork — End session
+/stopwork — End session
 /breakk — Start break
 /endbreak — End break
 /stats — Today's stats
@@ -335,7 +334,7 @@ ${shopOn() ? "/shop — Start shop session\n" : ""}/stopwork — End session
 💰 *Finance*
 /income [amount] [source] — Log income
 /money — Monthly summary
-${shopOn() ? "/shopsale [amount] — Log shop sale\n/shops — Neighborhood shops\n/addshop [name] — Track a shop\n" : ""}
+
 📊 *Reports*
 /briefing — Morning briefing (AI)
 /review — Evening review (AI)
@@ -1574,7 +1573,7 @@ bot.command("week", async (ctx) => {
       `\u23f1 Work: ${progress.work.totalHours}h${Object.entries(progress.work.byType).map(([k, v]) => ` (${k}: ${v}h)`).join("") || ""}`,
       `\u2705 Habits: ${progress.habits.rate}% completion`,
       ...(prayerOn() ? [`\ud83d\udcd6 Quran: ${progress.deen.quranPages} pages (${progress.deen.quranDays} days)`] : []),
-      `\ud83d\udcb0 Income: ${progress.finance.total} ${currency()}${shopOn() && progress.finance.shopRevenue ? ` + ${progress.finance.shopRevenue} shop` : ""}`,
+      `\ud83d\udcb0 Income: ${progress.finance.total} ${currency()}`,
       `\ud83d\udcdd Journal: ${progress.journal.entries} entries`,
     ];
 
@@ -1817,9 +1816,6 @@ async function main() {
   // Auto-reconnect WhatsApp on boot (uses persisted auth in whatsapp-auth/).
   // If no registered session exists, startWhatsApp() is a no-op and the user
   // can pair from the dashboard. Safe to call unconditionally.
-
-  // Wire shop group AI chat function (uses the same chat() from ai.ts)
-  setShopChatFn(async (prompt: string) => chat(prompt, bot, parseInt(USER_ID || "0")));
 
   if (whatsappOn()) startWhatsApp().catch((err) => console.error("WhatsApp auto-start failed:", err));
   else console.log("WhatsApp bridge off (FEATURE_WHATSAPP=0)");

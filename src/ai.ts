@@ -1,4 +1,4 @@
-import { ownerName, ownerProfile, languageRule, currency, prayerOn, shopOn } from "./profile";
+import { ownerName, ownerProfile, languageRule, currency, prayerOn } from "./profile";
 import { exec } from 'child_process';
 import { runModelCli } from './model-cli';
 import { promisify } from 'util';
@@ -234,7 +234,7 @@ ${(() => {
     try {
       const byCategory = db.getUnrepliedByCategory();
       const catLabels: Record<string, string> = { client: "👤 Client", shop: "🏪 Shop", family: "👨‍👩‍👧 Family", personal: "🏠 Personal", other: "📱 Other" };
-      const catOrder = ["client", ...(shopOn() ? ["shop"] : []), "family", "personal", "other"];
+      const catOrder = ["client", "family", "personal", "other"];
       const lines: string[] = [];
       let totalUnreplied = 0;
       for (const cat of catOrder) {

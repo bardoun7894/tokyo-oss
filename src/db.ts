@@ -144,20 +144,6 @@ export function initDatabase(): void {
     );
 
 
-    CREATE TABLE IF NOT EXISTS shop_sale_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      jid TEXT NOT NULL,
-      sender TEXT,
-      sender_name TEXT,
-      amount_dh REAL NOT NULL,
-      source TEXT CHECK(source IN ('text','voice')) DEFAULT 'text',
-      raw_content TEXT,
-      logged_date TEXT NOT NULL,
-      timestamp INTEGER NOT NULL,
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-    CREATE INDEX IF NOT EXISTS idx_shop_items_date ON shop_sale_items(logged_date);
-
     CREATE TABLE IF NOT EXISTS quran_progress (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       date TEXT NOT NULL,
@@ -485,11 +471,14 @@ export function initDatabase(): void {
   if (!waContactCols.has("supplier")) {
     db.exec("ALTER TABLE whatsapp_contacts ADD COLUMN supplier INTEGER DEFAULT 0");
   }
-  db.exec(`
+  // Suppliers come from PRODUCTS_SUPPLIER_JIDS in .env (comma-separated WhatsApp JIDs).
+  const supplierJids = (process.env.PRODUCTS_SUPPLIER_JIDS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const markSupplier = db.prepare(`
     INSERT INTO whatsapp_contacts (jid, supplier, created_at)
-    VALUES ('182012157624438@lid', 1, datetime('now'))
+    VALUES (?, 1, datetime('now'))
     ON CONFLICT(jid) DO UPDATE SET supplier = 1
   `);
+  for (const jid of supplierJids) markSupplier.run(jid);
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS products (
@@ -1002,140 +991,6 @@ export function getShopSalesSummary(startDate: string, endDate: string) {
   ).get(startDate, endDate) as { total: number; days_tracked: number; total_items: number };
 }
 
-
-// ========================
-// SHOP SALE ITEMS (per-item tracker)
-// ========================
-
-export interface ShopSaleTotals {
-  today: { amount: number; count: number };
-  week: { amount: number; count: number };
-  month: { amount: number; count: number };
-  allTime: { amount: number; count: number };
-}
-
-export function logShopSaleItem(
-  params: {
-    jid: string;
-    sender: string | null;
-    senderName: string | null;
-    amount: number;
-    source: "text" | "voice";
-    rawContent: string | null;
-    timestamp: number;
-  },
-  dbOverride?: import("better-sqlite3").Database,
-): void {
-  const { localDateFromTimestamp } = require("./utils");
-  const loggedDate = localDateFromTimestamp(params.timestamp);
-  const target = dbOverride ?? db;
-  target.prepare(
-    `INSERT INTO shop_sale_items (jid, sender, sender_name, amount_dh, source, raw_content, logged_date, timestamp)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    params.jid,
-    params.sender ?? null,
-    params.senderName ?? null,
-    params.amount,
-    params.source,
-    params.rawContent ? params.rawContent.slice(0, 200) : null,
-    loggedDate,
-    params.timestamp,
-  );
-
-  // Lazy rollup: if yesterday has items but no shop_sales row, aggregate it
-  try {
-    const yesterday = new Date(params.timestamp * 1000 - 86400000).toLocaleDateString("en-CA", { timeZone: process.env.TIMEZONE || "UTC" });
-    const existingRollup = (target as any).prepare("SELECT id FROM shop_sales WHERE date = ?").get(yesterday);
-    if (!existingRollup) {
-      const agg = (target as any).prepare(
-        "SELECT SUM(amount_dh) as total, COUNT(*) as cnt FROM shop_sale_items WHERE logged_date = ?"
-      ).get(yesterday) as { total: number | null; cnt: number } | undefined;
-      if (agg && agg.total != null && agg.cnt > 0) {
-        (target as any).prepare(
-          "INSERT OR IGNORE INTO shop_sales (date, total_revenue, items_sold, notes) VALUES (?, ?, ?, ?)"
-        ).run(yesterday, agg.total, agg.cnt, "auto-aggregated from shop_sale_items");
-      }
-    }
-  } catch (_e) { /* rollup is best-effort */ }
-}
-
-export function getShopItemsTotals(
-  dbOverride?: import("better-sqlite3").Database,
-  sumFn?: (amounts: number[]) => number,
-): ShopSaleTotals {
-  const { localToday: today, weekStartDate } = require("./utils");
-  // Use Python-backed Decimal sum to avoid JS float drift (e.g. 0.1+0.2 problem).
-  // Lazy-require to avoid circular dependency at module load time.
-  const { sumDhPython } = require("./shop-group");
-  const doSum: (amounts: number[]) => number = sumFn ?? sumDhPython;
-
-  const target = dbOverride ?? db;
-  const todayStr = today();
-  const weekStart = weekStartDate();
-  const monthStart = todayStr.slice(0, 7) + "-01";
-
-  function q(from: string, to?: string): { amount: number; count: number } {
-    const rows: Array<{ amount_dh: number }> = to
-      ? (target as any).prepare(
-          "SELECT amount_dh FROM shop_sale_items WHERE logged_date BETWEEN ? AND ?"
-        ).all(from, to) as any
-      : (target as any).prepare(
-          "SELECT amount_dh FROM shop_sale_items WHERE logged_date = ?"
-        ).all(from) as any;
-    const amounts = rows.map((r) => r.amount_dh);
-    return { amount: doSum(amounts), count: rows.length };
-  }
-
-  return {
-    today: q(todayStr),
-    week: q(weekStart, todayStr),
-    month: q(monthStart, todayStr),
-    allTime: q("0000-00-00", "9999-99-99"),
-  };
-}
-
-export interface ShopSaleItemRow {
-  amount_dh: number;
-  logged_date: string;
-  timestamp: number;
-  sender_name: string | null;
-  source: string | null;
-}
-
-/**
- * Every logged sale item, oldest first — the input the shop rollups run over.
- *
- * Reads shop_sale_items rather than re-parsing the WhatsApp log, because this
- * table is what the live handler writes and it is already indexed by date.
- */
-export function getAllShopSaleItems(
-  dbOverride?: import("better-sqlite3").Database,
-): ShopSaleItemRow[] {
-  const target = dbOverride ?? db;
-  return (target as any)
-    .prepare(
-      "SELECT amount_dh, logged_date, timestamp, sender_name, source FROM shop_sale_items ORDER BY timestamp ASC",
-    )
-    .all() as ShopSaleItemRow[];
-}
-
-export function getShopItemsForDate(dateStr: string, dbOverride?: import("better-sqlite3").Database) {
-  const target = dbOverride ?? db;
-  return (target as any).prepare(
-    "SELECT * FROM shop_sale_items WHERE logged_date = ? ORDER BY timestamp ASC"
-  ).all(dateStr) as any[];
-}
-
-export function deleteLastShopSaleItem(jid: string, dbOverride?: import("better-sqlite3").Database): { id: number; amount_dh: number } | null {
-  const target = dbOverride ?? db;
-  const row = (target as any).prepare(
-    "SELECT id, amount_dh FROM shop_sale_items WHERE jid = ? ORDER BY id DESC LIMIT 1"
-  ).get(jid) as { id: number; amount_dh: number } | undefined;
-  if (!row) return null;
-  (target as any).prepare("DELETE FROM shop_sale_items WHERE id = ?").run(row.id);
-  return row;
-}
 
 // ========================
 // QURAN
@@ -2523,36 +2378,6 @@ export function getMessageLengths(): any[] {
     ORDER BY date
   `).all() as any[];
 }
-
-// ---------------------------------------------------------------------------
-// Shop group sales — read straight from whatsapp_messages (source of truth).
-// shop_sale_items only holds what the live tracker captured; the group JID has
-// changed at least once, so the message log is the authoritative history.
-// ---------------------------------------------------------------------------
-export interface ShopGroupMessage {
-  id: number;
-  jid: string;
-  sender: string | null;
-  sender_name: string | null;
-  content: string | null;
-  message_type: string | null;
-  transcription: string | null;
-  timestamp: number;
-}
-
-export function getShopGroupMessages(jids: string[]): ShopGroupMessage[] {
-  if (!jids.length) return [];
-  const placeholders = jids.map(() => "?").join(",");
-  return db.prepare(`
-    SELECT id, jid, sender, sender_name, content, message_type, transcription, timestamp
-    FROM whatsapp_messages
-    WHERE jid IN (${placeholders})
-      AND from_me = 0
-      AND timestamp IS NOT NULL
-    ORDER BY timestamp ASC
-  `).all(...jids) as ShopGroupMessage[];
-}
-
 /**
  * Unix seconds of the most recent WhatsApp message ever stored, or null.
  *
